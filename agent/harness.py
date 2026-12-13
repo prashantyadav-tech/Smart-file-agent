@@ -78,22 +78,30 @@ def run_agent():
 
     # Step 5: Execute Model + Tools loop on selected files
     print("\nProcessing...")
+    completed = 0
+    failed = 0
     for filename in selected_files:
         filepath = os.path.join(base_folder, filename)
-        content = read_file_snippet(filepath)
-        _, ext = os.path.splitext(filename)
+        try:
+            content = read_file_snippet(filepath)
+            _, ext = os.path.splitext(filename)
+            decision = analyze_file(filename, content)
 
-        decision = analyze_file(filename, content)
+            if choice == "1":
+                target_folder = base_folder
+                final_name = f"{decision['new_name'].strip()}{ext}"
+            elif choice == "2":
+                target_folder = os.path.join(base_folder, decision["category"].strip())
+                final_name = filename
+            else:
+                target_folder = os.path.join(base_folder, decision["category"].strip())
+                final_name = f"{decision['new_name'].strip()}{ext}"
 
-        if choice == "1":
-            target_folder = base_folder
-            final_name = f"{decision['new_name'].strip()}{ext}"
-        elif choice == "2":
-            target_folder = os.path.join(base_folder, decision["category"].strip())
-            final_name = filename
-        else:
-            target_folder = os.path.join(base_folder, decision["category"].strip())
-            final_name = f"{decision['new_name'].strip()}{ext}"
+            new_path = apply_file_change(filepath, target_folder, final_name)
+            completed += 1
+            print(f"[DONE] {filename}  --->  {os.path.relpath(new_path, base_folder)}")
+        except Exception as exc:
+            failed += 1
+            print(f"[FAILED] {filename}: {exc}")
 
-        new_path = apply_file_change(filepath, target_folder, final_name)
-        print(f"[DONE] {filename}  --->  {os.path.relpath(new_path, base_folder)}")
+    print(f"\nFinished. Successful: {completed} | Failed: {failed}")
