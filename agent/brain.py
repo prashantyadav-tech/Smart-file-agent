@@ -52,10 +52,24 @@ def analyze_file(filename: str, content: str) -> dict:
         except Exception as exc:
             _last_request_time = time.monotonic()
             error_text = str(exc)
+
             is_rate_limit = "429" in error_text or "RESOURCE_EXHAUSTED" in error_text
-            if is_rate_limit and attempt < 2:
-                wait_seconds = 10 * (attempt + 1)
-                print(f"[WAIT] Gemini rate limit reached. Retrying in {wait_seconds} seconds...")
+            is_server_busy = "503" in error_text or "UNAVAILABLE" in error_text
+
+            if (is_rate_limit or is_server_busy) and attempt < 2:
+                if is_rate_limit:
+                    wait_seconds = 10 * (attempt + 1)
+                    reason = "Rate limit reached"
+                else:
+                    wait_seconds = 5 * (2 ** attempt)
+                    reason = "Gemini server is experiencing high demand"
+
+                print(
+                    f"[WAIT] {reason}. "
+                    f"Retrying in {wait_seconds} seconds... "
+                    f"(Attempt {attempt + 1}/3)"
+                )
                 time.sleep(wait_seconds)
                 continue
+
             raise
